@@ -1,0 +1,23 @@
+nyseg:
+  username: "your-nyseg-username"
+  password: "your-nyseg-password"
+
+mqtt:
+  host: "homeassistant.local"
+  port: 1883
+  username: ""
+  password: ""
+  discovery_prefix: "homeassistant"
+  topic_prefix: "nyseg_bridge"
+  client_id: "nyseg-bridge"
+  retain: true
+
+bridge:
+  scan_interval_minutes: 60
+  log_level: "INFO"
+
+selenium:
+  chromedriver_path: "/usr/bin/chromedriver"
+  chrome_binary: "/usr/bin/chromium"
+  headless: true
+  page_load_timeout_seconds: 60

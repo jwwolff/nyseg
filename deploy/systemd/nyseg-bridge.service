@@ -1,0 +1,17 @@
+[Unit]
+Description=NYSEG MQTT bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nyseg
+Group=nyseg
+WorkingDirectory=/opt/nyseg-bridge
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/nyseg-bridge/.venv/bin/python -m nyseg_bridge --config /etc/nyseg-bridge/config.yaml
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
