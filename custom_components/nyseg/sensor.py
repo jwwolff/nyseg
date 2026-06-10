@@ -31,7 +31,7 @@ from .coordinator import NysegConfigEntry, NysegDataCoordinator
 class NysegSensorEntityDescription(SensorEntityDescription):
     """Class describing NYSEG sensor entities."""
 
-    value: Callable = round
+    value: Callable[[Any], StateType] = round
 
 
 SENSOR_TYPES: tuple[NysegSensorEntityDescription, ...] = (
@@ -93,4 +93,10 @@ class NysegSensor(CoordinatorEntity[NysegDataCoordinator], SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
+        if self.coordinator.data:
+            self._attrs = {
+                "usage_date": self.coordinator.data.get("usage_date"),
+                "daily_values": self.coordinator.data.get("daily_values"),
+                "sample_count": self.coordinator.data.get("sample_count"),
+            }
         return self._attrs

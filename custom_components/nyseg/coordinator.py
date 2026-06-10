@@ -5,16 +5,16 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from nyseg_scraper import NysegScraper
-
-from .const import CONF_PASSWORD, CONF_USERNAME, DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .nyseg_scraper import NysegScraper
 
 _LOGGER = logging.getLogger(__name__)
 
-type NysegConfigEntry = ConfigEntry[NysegDataCoordinator]
+NysegConfigEntry = ConfigEntry
 
 
 class NysegDataCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -26,24 +26,27 @@ class NysegDataCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self,
         hass: HomeAssistant,
         config_entry: NysegConfigEntry,
-        api: NysegScraper,
     ) -> None:
         """Initialize the data object."""
-        self.api = api
+        self.config_entry = config_entry
         super().__init__(
             hass,
             _LOGGER,
-            config_entry=config_entry,
             name=DOMAIN,
             update_interval=timedelta(minutes=DEFAULT_SCAN_INTERVAL),
         )
 
     def update_data(self) -> dict[str, Any]:
         """Get the latest data from NYSEG."""
-        username = self.config_entry.options.get(CONF_USERNAME)
-        password = self.config_entry.options.get(CONF_PASSWORD)
-        results = self.api.fetch(username, password)
-        return results
+        username = self.config_entry.options.get(
+            CONF_USERNAME, self.config_entry.data.get(CONF_USERNAME)
+        )
+        password = self.config_entry.options.get(
+            CONF_PASSWORD, self.config_entry.data.get(CONF_PASSWORD)
+        )
+        if not username or not password:
+            raise ValueError("NYSEG credentials are not configured")
+        return NysegScraper.fetch(username, password)
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Update NYSEG data."""

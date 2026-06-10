@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlowWithReload,
+    OptionsFlow,
 )
 from homeassistant.core import callback
 
@@ -33,7 +33,7 @@ class NysegFlowHandler(ConfigFlow, domain=DOMAIN):
         config_entry: NysegConfigEntry,
     ) -> NysegOptionsFlowHandler:
         """Get the options flow for this handler."""
-        return NysegOptionsFlowHandler()
+        return NysegOptionsFlowHandler(config_entry)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -42,18 +42,33 @@ class NysegFlowHandler(ConfigFlow, domain=DOMAIN):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
 
-        if user_input is None:
-            return self.async_show_form(step_id="user")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            username = str(user_input[CONF_USERNAME]).strip()
+            password = str(user_input[CONF_PASSWORD]).strip()
+            if username and password:
+                return self.async_create_entry(
+                    title=DEFAULT_NAME,
+                    data={
+                        CONF_USERNAME: username,
+                        CONF_PASSWORD: password,
+                    },
+                )
+            errors["base"] = "invalid_auth"
 
-        return self.async_create_entry(title=DEFAULT_NAME, data=user_input)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=_build_schema(user_input),
+            errors=errors,
+        )
 
 
-class NysegOptionsFlowHandler(OptionsFlowWithReload):
+class NysegOptionsFlowHandler(OptionsFlow):
     """Handle NYSEG options."""
 
-    def __init__(self) -> None:
+    def __init__(self, config_entry: NysegConfigEntry) -> None:
         """Initialize options flow."""
-        self._servers: dict = {}
+        self.config_entry = config_entry
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -62,21 +77,43 @@ class NysegOptionsFlowHandler(OptionsFlowWithReload):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-
-        self._servers = self.config_entry.runtime_data.servers
-
-        options = {
-            vol.Required(
-                CONF_USERNAME,
-                default=self.config_entry.options.get(CONF_USERNAME, ''),
-            ): vol.In(self._servers.keys()),
-            vol.Required(
-                CONF_PASSWORD,
-                default=self.config_entry.options.get(CONF_PASSWORD, ''),
-            ): vol.In(self._servers.keys()),
-        }
+            username = str(user_input[CONF_USERNAME]).strip()
+            password = str(user_input[CONF_PASSWORD]).strip()
+            if username and password:
+                return self.async_create_entry(
+                    title="",
+                    data={
+                        CONF_USERNAME: username,
+                        CONF_PASSWORD: password,
+                    },
+                )
+            errors["base"] = "invalid_auth"
 
         return self.async_show_form(
-            step_id="init", data_schema=vol.Schema(options), errors=errors
+            step_id="init",
+            data_schema=_build_schema(
+                {
+                    CONF_USERNAME: self.config_entry.options.get(
+                        CONF_USERNAME,
+                        self.config_entry.data.get(CONF_USERNAME, ""),
+                    ),
+                    CONF_PASSWORD: self.config_entry.options.get(
+                        CONF_PASSWORD,
+                        self.config_entry.data.get(CONF_PASSWORD, ""),
+                    ),
+                }
+            ),
+            errors=errors,
         )
+
+
+def _build_schema(user_input: dict[str, Any] | None) -> vol.Schema:
+    """Build the credential form schema."""
+
+    defaults = user_input or {}
+    return vol.Schema(
+        {
+            vol.Required(CONF_USERNAME, default=defaults.get(CONF_USERNAME, "")): str,
+            vol.Required(CONF_PASSWORD, default=defaults.get(CONF_PASSWORD, "")): str,
+        }
+    )

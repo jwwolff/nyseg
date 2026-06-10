@@ -1,9 +1,18 @@
 {
+  "title": "NYSEG",
   "config": {
     "step": {
       "user": {
-        "description": "[%key:common::config_flow::description::confirm_setup%]"
+        "title": "Add NYSEG",
+        "description": "Enter your NYSEG portal credentials.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
       }
+    },
+    "error": {
+      "invalid_auth": "Username and password are required."
     },
     "abort": {
       "single_instance_allowed": "[%key:common::config_flow::abort::single_instance_allowed%]"
@@ -12,11 +21,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "NYSEG Options",
         "data": {
-          "username": "",
-          "password": ""
+          "username": "Username",
+          "password": "Password"
         }
       }
+    },
+    "error": {
+      "invalid_auth": "Username and password are required."
     }
   },
   "entity": {
@@ -24,11 +37,14 @@
       "energy": {
         "name": "Energy",
         "state_attributes": {
-          "username": {
-            "name": "Username"
+          "usage_date": {
+            "name": "Usage date"
           },
-          "password": {
-            "name": "Password"
+          "daily_values": {
+            "name": "Daily values"
+          },
+          "sample_count": {
+            "name": "Sample count"
           }
         }
       }
